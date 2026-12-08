@@ -1,0 +1,654 @@
+<title>Gerador de Poemas GLC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+
+<style>
+:root {
+  --bg:  #0d0820;
+  --bg2: #170f30;
+  --bg3: #1f1540;
+  --bg4: #2a1d55;
+  --fg:  #ede0ff;
+  --fg2: #9a85c0;
+  --accent: #c084fc;
+  --border: rgba(192,132,252,.18);
+  --nt:   #93c5fd;
+  --term: #6ee7b7;
+  --op:   #64748b;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:  #f8f4ff;
+    --bg2: #ede6ff;
+    --bg3: #e4d9ff;
+    --bg4: #d6c8ff;
+    --fg:  #1a0d35;
+    --fg2: #5b3fa0;
+    --accent: #7c3aed;
+    --border: rgba(124,58,237,.2);
+    --nt:   #1d4ed8;
+    --term: #047857;
+    --op:   #64748b;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:  #f8f4ff;
+  --bg2: #ede6ff;
+  --bg3: #e4d9ff;
+  --bg4: #d6c8ff;
+  --fg:  #1a0d35;
+  --fg2: #5b3fa0;
+  --accent: #7c3aed;
+  --border: rgba(124,58,237,.2);
+  --nt:   #1d4ed8;
+  --term: #047857;
+  --op:   #64748b;
+  color-scheme: light;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+body{
+  background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+  margin:0;min-height:100vh;
+}
+
+/* ── Header ── */
+.site-header{
+  background:linear-gradient(150deg,#160838 0%,#2d1065 55%,#160838 100%);
+  padding:1.6rem max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  text-align:center;
+  border-bottom:1px solid var(--border);
+}
+.site-header h1{
+  margin:0 0 .3rem;
+  font-size:clamp(1.35rem,4vw,2.1rem);
+  font-weight:700;letter-spacing:-.02em;
+  background:linear-gradient(90deg,#d8b4fe,#a78bfa,#818cf8);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.site-header p{margin:0;color:rgba(216,180,254,.65);font-size:.85rem;}
+
+/* ── Layout ── */
+.wrap{
+  max-width:1120px;margin:0 auto;
+  padding:1.4rem max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:grid;
+  grid-template-columns:360px 1fr;
+  gap:1.2rem;align-items:start;
+}
+@media(max-width:730px){.wrap{grid-template-columns:1fr;}}
+
+/* ── Panels ── */
+.panel{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;
+}
+.panel-head{
+  padding:.7rem 1.1rem;
+  border-bottom:1px solid var(--border);
+  font-size:.72rem;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--accent);
+  display:flex;align-items:center;gap:.45rem;
+}
+.panel-body{padding:1rem 1.1rem;}
+
+/* ── Grammar ── */
+.grammar-scroll{max-height:calc(100vh - 180px);overflow-y:auto;}
+.g-rule{
+  display:grid;
+  grid-template-columns:auto auto 1fr;
+  gap:.35rem .55rem;
+  align-items:start;
+  margin-bottom:.45rem;
+  font-size:.76rem;
+  font-family:'Courier New',monospace;
+  line-height:1.65;
+}
+.g-lhs{color:var(--nt);font-weight:700;white-space:nowrap;}
+.g-arr{color:var(--op);padding-top:.05em;}
+.g-rhs{word-break:break-word;color:var(--fg2);min-width:0;}
+.sym-nt{color:var(--nt);font-weight:600;}
+.sym-t {color:var(--term);}
+.sym-sep{color:var(--op);}
+.sym-sp{color:var(--op);opacity:.5;font-size:.7rem;}
+
+.legend{
+  display:flex;gap:.85rem;
+  margin-top:.7rem;padding-top:.6rem;
+  border-top:1px solid var(--border);
+  font-size:.72rem;color:var(--fg2);flex-wrap:wrap;
+}
+.legend span{display:flex;align-items:center;gap:.3rem;}
+.leg-dot{width:9px;height:9px;border-radius:2px;display:inline-block;}
+
+/* ── Button ── */
+.btn{
+  display:block;width:100%;
+  padding:.85rem;margin-bottom:1rem;
+  background:linear-gradient(135deg,#6d28d9,#c084fc);
+  color:#fff;border:none;border-radius:10px;
+  font-size:1rem;font-weight:600;cursor:pointer;
+  letter-spacing:.02em;
+  transition:transform .12s,box-shadow .2s;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(192,132,252,.35);}
+.btn:active{transform:translateY(0);}
+
+/* ── Poem box ── */
+.poem-box{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:1.4rem 1.6rem;
+  min-height:130px;
+  margin-bottom:1rem;
+}
+.poem-title{
+  font-family:Georgia,serif;
+  font-size:.8rem;font-weight:400;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--accent);
+  margin:0 0 .95rem;text-align:center;
+}
+.poem-text{
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:1.07rem;line-height:2;
+  white-space:pre-wrap;font-style:italic;
+  color:var(--fg);text-align:center;
+}
+.poem-empty{
+  display:flex;align-items:center;justify-content:center;
+  color:var(--fg2);font-size:.86rem;
+  min-height:80px;font-style:normal;
+  text-align:center;padding:.5rem;
+}
+
+/* ── Derivation ── */
+details{margin-top:.3rem;}
+summary{
+  cursor:pointer;color:var(--accent);
+  font-size:.82rem;padding:.4rem 0;
+  user-select:none;outline:none;
+  list-style:none;display:flex;align-items:center;gap:.4rem;
+}
+summary::-webkit-details-marker{display:none;}
+.arr{display:inline-block;transition:transform .2s;font-size:.7rem;}
+details[open] .arr{transform:rotate(90deg);}
+
+.deriv-list{
+  margin:.6rem 0 0;
+  max-height:290px;overflow-y:auto;
+  font-family:'Courier New',monospace;
+  font-size:.72rem;line-height:1.55;
+  border:1px solid var(--border);
+  border-radius:8px;overflow-x:hidden;
+}
+.d-step{
+  display:flex;gap:.5rem;
+  padding:.28rem .7rem;
+  border-bottom:1px solid rgba(255,255,255,.04);
+  align-items:flex-start;
+}
+.d-step:last-child{border-bottom:none;}
+.d-num{color:var(--op);min-width:2rem;text-align:right;flex-shrink:0;font-size:.67rem;padding-top:.1em;}
+.d-form{flex:1;min-width:0;word-break:break-all;}
+.d-info{color:var(--op);font-family:system-ui;font-size:.72rem;padding:.4rem .7rem;font-style:italic;}
+
+@keyframes fadeSlide{
+  from{opacity:0;transform:translateY(5px);}
+  to  {opacity:1;transform:translateY(0);}
+}
+.poem-box.anim{animation:fadeSlide .32s ease-out;}
+
+/* ── Tabs ── */
+.tabs-head{padding:0;gap:0;}
+.tab{
+  flex:1;padding:.7rem .4rem;background:none;border:none;
+  border-bottom:2px solid transparent;
+  color:var(--fg2);cursor:pointer;
+  font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  transition:color .15s,border-color .15s;
+}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab:hover:not(.active){color:var(--fg);}
+
+/* ── Manual mode ── */
+.m-label{font-size:.78rem;color:var(--fg2);margin-bottom:.4rem;font-weight:600;}
+.sent-form{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:.75rem 1rem;font-family:'Courier New',monospace;font-size:.8rem;
+  line-height:1.9;word-break:break-word;margin-bottom:.7rem;min-height:44px;
+}
+.nt-active{
+  background:rgba(147,197,253,.15);border:1px solid rgba(147,197,253,.45);
+  border-radius:4px;padding:1px 5px;
+  animation:ntpulse 1.5s ease-in-out infinite;
+}
+@keyframes ntpulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(147,197,253,.35);}
+  50%{box-shadow:0 0 0 5px rgba(147,197,253,0);}
+}
+.prod-grid{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 .75rem;}
+.prod-btn{
+  background:var(--bg3);border:1px solid var(--border);border-radius:7px;
+  padding:.38rem .6rem;cursor:pointer;
+  font-family:'Courier New',monospace;font-size:.74rem;
+  color:var(--fg2);transition:background .12s,border-color .12s;line-height:1.55;
+}
+.prod-btn:hover{background:var(--bg4);border-color:var(--accent);color:var(--fg);}
+.btn-sm{
+  font-size:.74rem;padding:.3rem .72rem;background:none;
+  border:1px solid var(--border);border-radius:6px;color:var(--fg2);
+  cursor:pointer;transition:border-color .12s,color .12s;margin-bottom:.65rem;
+  display:inline-block;
+}
+.btn-sm:hover{border-color:var(--accent);color:var(--fg);}
+.m-hist{
+  margin-top:.5rem;max-height:185px;overflow-y:auto;
+  font-family:'Courier New',monospace;font-size:.71rem;
+  border:1px solid var(--border);border-radius:8px;line-height:1.5;
+}
+.m-done{font-size:.78rem;color:var(--term);margin:.4rem 0 .65rem;text-align:center;}
+</style>
+
+<header class="site-header">
+  <h1>🌙 Gerador de Poemas com GLC</h1>
+  <p>Linguagens Formais e Computabilidade · UFPB</p>
+</header>
+
+<div class="wrap">
+
+  <!-- ── Grammar panel ── -->
+  <div class="panel">
+    <div class="panel-head">📐 Gramática Livre de Contexto</div>
+    <div class="panel-body">
+      <div class="grammar-scroll" id="grammarDisplay"></div>
+      <div class="legend">
+        <span><span class="leg-dot" style="background:var(--nt)"></span>Não-terminal</span>
+        <span><span class="leg-dot" style="background:var(--term)"></span>Terminal</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Output panel ── -->
+  <div class="panel">
+    <div class="panel-head tabs-head">
+      <button class="tab active" id="tabAuto" onclick="switchTab('auto')">🎲 Automático</button>
+      <button class="tab" id="tabManual" onclick="switchTab('manual')">✍️ Manual</button>
+    </div>
+    <div class="panel-body">
+
+      <!-- AUTO MODE -->
+      <div id="autoSection">
+        <button class="btn" id="genBtn">🎲 Gerar Poema</button>
+
+        <div class="poem-box" id="poemBox">
+          <div class="poem-empty">Clique em "Gerar Poema" para criar um poema aleatório a partir da gramática</div>
+        </div>
+
+        <details>
+          <summary><span class="arr">▶</span> Ver derivação passo a passo</summary>
+          <div class="deriv-list" id="derivList">
+            <div class="d-info">Gere um poema para ver os passos da derivação.</div>
+          </div>
+        </details>
+      </div><!-- /autoSection -->
+
+      <!-- MANUAL MODE -->
+      <div id="manualSection" hidden>
+        <div style="display:flex;flex-direction:column;gap:.5rem;margin-bottom:.75rem;">
+          <button class="btn" style="margin-bottom:0" onclick="startManual('POEMA')">▶ Derivar Poema</button>
+          <button class="btn" style="margin-bottom:0;background:linear-gradient(135deg,#4c1d95,#7c3aed)" onclick="startManual('TÍTULO')">🏷️ Derivar Título</button>
+        </div>
+        <div id="savedTitleBadge" hidden style="
+          font-size:.75rem;color:var(--term);
+          background:rgba(110,231,183,.08);border:1px solid rgba(110,231,183,.2);
+          border-radius:7px;padding:.35rem .7rem;margin-bottom:.7rem;
+        "></div>
+        <div id="manualActive" hidden>
+          <div class="m-label" id="derivLabel"></div>
+          <div class="m-label">Forma sentencial atual:</div>
+          <div class="sent-form" id="sentForm"></div>
+          <div id="expandInfo" hidden>
+            <div class="m-label">Expandindo <span class="sym-nt" id="expandNT"></span> — escolha uma produção:</div>
+            <div class="prod-grid" id="prodGrid"></div>
+          </div>
+          <button class="btn-sm" onclick="startManual(ms.start)">↺ Recomeçar</button>
+          <div class="m-hist" id="manualHist"></div>
+          <div class="poem-box" id="manualPoem" hidden></div>
+        </div>
+      </div><!-- /manualSection -->
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   Gramática Livre de Contexto para Poemas
+   ═══════════════════════════════════════════ */
+const G = {
+  POEMA: [
+    ['ESTROFE'],
+    ['ESTROFE','EM_BRANCO','ESTROFE'],
+  ],
+
+  ESTROFE: [
+    ['VERSO','QUEBRA','VERSO'],
+    ['VERSO','QUEBRA','VERSO','QUEBRA','VERSO'],
+    ['VERSO','QUEBRA','VERSO','QUEBRA','VERSO','QUEBRA','VERSO'],
+  ],
+
+  VERSO: [
+    ['SUJEITO','VERBO'],
+    ['SUJEITO','VERBO','COMPLEMENTO'],
+  ],
+
+  SUJEITO: [
+    ['ARTIGO_M','SUBST_M'],
+    ['ARTIGO_F','SUBST_F'],
+    ['ARTIGO_M','ADJ_M','SUBST_M'],
+    ['ARTIGO_F','ADJ_F','SUBST_F'],
+    ['ARTIGO_M','SUBST_M','ADJ_M'],
+    ['ARTIGO_F','SUBST_F','ADJ_F'],
+  ],
+
+  ARTIGO_M: [['o'],['um']],
+  ARTIGO_F: [['a'],['uma']],
+
+  SUBST_M: [
+    ['vento'],['mar'],['sol'],['sonho'],['tempo'],
+    ['rio'],['silêncio'],['amor'],['céu'],['pássaro'],
+    ['instante'],['olhar'],['inverno'],['horizonte'],
+  ],
+
+  SUBST_F: [
+    ['lua'],['flor'],['estrela'],['nuvem'],['chuva'],
+    ['brisa'],['saudade'],['madrugada'],['borboleta'],
+    ['memória'],['noite'],['aurora'],['primavera'],
+  ],
+
+  ADJ_M: [
+    ['antigo'],['solitário'],['brilhante'],['sereno'],['eterno'],
+    ['suave'],['distante'],['profundo'],['triste'],['alegre'],
+    ['calmo'],['livre'],['infinito'],['silencioso'],['esquecido'],
+  ],
+
+  ADJ_F: [
+    ['antiga'],['solitária'],['brilhante'],['serena'],['eterna'],
+    ['suave'],['distante'],['profunda'],['triste'],['alegre'],
+    ['calma'],['livre'],['infinita'],['silenciosa'],['esquecida'],
+  ],
+
+  VERBO: [
+    ['dança'],['canta'],['sonha'],['brilha'],['sussurra'],
+    ['chora'],['sorri'],['voa'],['dorme'],['acorda'],
+    ['passa'],['esquece'],['lembra'],['espera'],['flutua'],
+    ['treme'],['repousa'],['desperta'],
+  ],
+
+  COMPLEMENTO: [
+    ['LOC_PREP'],
+    ['ADVÉRBIO'],
+    ['LOC_ADV'],
+  ],
+
+  LOC_PREP: [
+    ['entre','o','SUBST_M'],
+    ['entre','a','SUBST_F'],
+    ['sobre','o','SUBST_M'],
+    ['sobre','a','SUBST_F'],
+    ['além','do','SUBST_M'],
+    ['além','da','SUBST_F'],
+    ['dentro','do','SUBST_M'],
+    ['dentro','da','SUBST_F'],
+    ['perto','da','SUBST_F'],
+    ['no','coração','do','SUBST_M'],
+    ['na','beira','do','SUBST_M'],
+  ],
+
+  ADVÉRBIO: [
+    ['suavemente'],['eternamente'],['silenciosamente'],
+    ['livremente'],['devagar'],['intensamente'],
+    ['docemente'],['timidamente'],['serenamente'],
+  ],
+
+  LOC_ADV: [
+    ['em silêncio'],['com alegria'],['com tristeza'],
+    ['sem fim'],['em paz'],['com amor'],['sem pressa'],
+    ['com saudade'],['sem palavras'],['em sonho'],
+  ],
+
+  /* Gramática para o título (gerada separadamente) */
+  TÍTULO: [
+    ['Ode','ao','SUBST_M'],
+    ['Canção','da','SUBST_F'],
+    ['Lamento','do','SUBST_M'],
+    ['O','SUBST_M','ADJ_M'],
+    ['A','SUBST_F','ADJ_F'],
+    ['Entre','o','SUBST_M','e','a','SUBST_F'],
+    ['Noturno','do','SUBST_M'],
+    ['Elegia','da','SUBST_F'],
+    ['Carta','para','a','SUBST_F'],
+    ['Poema','do','SUBST_M'],
+  ],
+};
+
+/* ── Helpers ── */
+const NT = new Set(Object.keys(G));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+/* ── Geração: derivação mais à esquerda ── */
+function generate(start) {
+  let form = [start];
+  const steps = [[start]];
+  let guard = 500;
+  while (guard-- > 0) {
+    const i = form.findIndex(s => NT.has(s));
+    if (i === -1) break;
+    const prod = pick(G[form[i]]);
+    form = [...form.slice(0, i), ...prod, ...form.slice(i + 1)];
+    steps.push([...form]);
+  }
+  return { form, steps };
+}
+
+/* ── Formatação do poema ── */
+function toPoem(form) {
+  const lines = [];
+  let cur = [];
+  for (const s of form) {
+    if (s === 'QUEBRA') { lines.push(cur.join(' ')); cur = []; }
+    else if (s === 'EM_BRANCO') {
+      if (cur.length) { lines.push(cur.join(' ')); cur = []; }
+      lines.push('');
+    } else { cur.push(s); }
+  }
+  if (cur.length) lines.push(cur.join(' '));
+  return lines.map(l => l ? l.charAt(0).toUpperCase() + l.slice(1) : '').join('\n');
+}
+
+function toTitle(form) {
+  const s = form.join(' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/* ── HTML para um símbolo na derivação ── */
+function symHtml(s) {
+  if (s === 'QUEBRA')    return `<span class="sym-sp" title="quebra de linha">↵</span>`;
+  if (s === 'EM_BRANCO') return `<span class="sym-sp" title="linha em branco">¶</span>`;
+  if (NT.has(s)) return `<span class="sym-nt">${s}</span>`;
+  return `<span class="sym-t">${s}</span>`;
+}
+
+/* ── Renderizar gramática no painel ── */
+function renderGrammar() {
+  const order = [
+    'POEMA','ESTROFE','VERSO','SUJEITO',
+    'ARTIGO_M','ARTIGO_F','SUBST_M','SUBST_F',
+    'ADJ_M','ADJ_F','VERBO',
+    'COMPLEMENTO','LOC_PREP','ADVÉRBIO','LOC_ADV',
+  ];
+  document.getElementById('grammarDisplay').innerHTML = order.map(lhs => {
+    const rhs = G[lhs].map(prod =>
+      prod.map(s => NT.has(s)
+        ? `<span class="sym-nt">${s}</span>`
+        : `<span class="sym-t">${s}</span>`
+      ).join(' ')
+    ).join(`<span class="sym-sep"> | </span>`);
+    return `<div class="g-rule">
+      <span class="g-lhs">${lhs}</span>
+      <span class="g-arr">→</span>
+      <span class="g-rhs">${rhs}</span>
+    </div>`;
+  }).join('');
+}
+
+/* ── Renderizar derivação ── */
+function renderDeriv(steps) {
+  let show = steps;
+  if (steps.length > 28) {
+    const idxs = new Set([0, steps.length - 1]);
+    for (let i = 1; i <= 26; i++)
+      idxs.add(Math.round(i * (steps.length - 1) / 27));
+    show = [...idxs].sort((a,b)=>a-b).map(i => steps[i]);
+  }
+  const html = show.map((step, n) =>
+    `<div class="d-step">
+      <span class="d-num">${n+1}</span>
+      <span class="d-form">${step.map(symHtml).join(' ')}</span>
+    </div>`
+  ).join('');
+  const extra = steps.length > 28
+    ? `<div class="d-info">${steps.length} passos no total — exibindo amostra representativa</div>`
+    : '';
+  document.getElementById('derivList').innerHTML = html + extra;
+}
+
+/* ── Gerar e exibir ── */
+function handleGen() {
+  const { form: tf } = generate('TÍTULO');
+  const { form: pf, steps } = generate('POEMA');
+
+  const box = document.getElementById('poemBox');
+  // Reset animation
+  box.className = 'poem-box';
+  void box.offsetWidth;
+  box.className = 'poem-box anim';
+  box.innerHTML = `
+    <div class="poem-title">${toTitle(tf)}</div>
+    <div class="poem-text">${toPoem(pf)}</div>
+  `;
+  renderDeriv(steps);
+}
+
+/* ── Tab switching ── */
+function switchTab(tab) {
+  document.getElementById('autoSection').hidden   = (tab !== 'auto');
+  document.getElementById('manualSection').hidden = (tab !== 'manual');
+  document.getElementById('tabAuto').classList.toggle('active',   tab === 'auto');
+  document.getElementById('tabManual').classList.toggle('active', tab === 'manual');
+}
+
+/* ── Manual derivation ── */
+let ms = { start: 'POEMA', form: [], steps: [] };
+let savedTitle = null;
+
+function startManual(start) {
+  if (!start) start = ms.start || 'POEMA';
+  ms = { start, form: [start], steps: [[start]] };
+  if (start === 'TÍTULO') {
+    savedTitle = null;
+    document.getElementById('savedTitleBadge').hidden = true;
+  }
+  document.getElementById('manualActive').hidden = false;
+  document.getElementById('derivLabel').innerHTML =
+    `Derivando: <span class="sym-nt">${start}</span>`;
+  document.getElementById('manualPoem').hidden = true;
+  document.getElementById('manualPoem').innerHTML = '';
+  document.getElementById('manualHist').innerHTML = '';
+  document.getElementById('expandInfo').hidden = true;
+  renderManualStep();
+}
+
+function applyProd(prodIdx) {
+  const idx = ms.form.findIndex(s => NT.has(s));
+  if (idx === -1) return;
+  const nt   = ms.form[idx];
+  const prod = G[nt][prodIdx];
+  ms.form = [...ms.form.slice(0, idx), ...prod, ...ms.form.slice(idx + 1)];
+  ms.steps.push([...ms.form]);
+  renderManualStep();
+}
+
+function renderManualStep() {
+  const form  = ms.form;
+  const ntIdx = form.findIndex(s => NT.has(s));
+
+  /* Render sentential form */
+  document.getElementById('sentForm').innerHTML = form.map((s, i) => {
+    if (s === 'QUEBRA')    return `<span class="sym-sp" title="quebra de linha">↵</span>`;
+    if (s === 'EM_BRANCO') return `<span class="sym-sp" title="linha em branco">¶</span>`;
+    if (NT.has(s)) return `<span class="${i === ntIdx ? 'sym-nt nt-active' : 'sym-nt'}">${s}</span>`;
+    return `<span class="sym-t">${s}</span>`;
+  }).join(' ');
+
+  /* Append step to history */
+  const hist = document.getElementById('manualHist');
+  hist.innerHTML += `<div class="d-step">
+    <span class="d-num">${ms.steps.length}</span>
+    <span class="d-form">${ms.steps[ms.steps.length - 1].map(symHtml).join(' ')}</span>
+  </div>`;
+  hist.scrollTop = hist.scrollHeight;
+
+  if (ntIdx === -1) {
+    /* All terminals — derivation complete */
+    document.getElementById('expandInfo').hidden = true;
+    const poemEl = document.getElementById('manualPoem');
+    poemEl.hidden = false;
+    poemEl.className = 'poem-box anim';
+    if (ms.start === 'TÍTULO') {
+      savedTitle = toTitle(form);
+      document.getElementById('savedTitleBadge').textContent = `🏷️ Título salvo: "${savedTitle}"`;
+      document.getElementById('savedTitleBadge').hidden = false;
+      poemEl.innerHTML = `
+        <div class="m-done">✓ Título derivado em ${ms.steps.length} passos</div>
+        <div class="poem-title" style="font-size:1.1rem;letter-spacing:.05em">${savedTitle}</div>
+        <div style="font-size:.75rem;color:var(--fg2);text-align:center;margin-top:.5rem">Agora clique em ▶ Derivar Poema para completar</div>`;
+    } else {
+      poemEl.innerHTML = `
+        <div class="m-done">✓ Derivação completa — ${ms.steps.length} passos</div>
+        ${savedTitle ? `<div class="poem-title">${savedTitle}</div>` : '<div class="poem-title">Poema criado por você</div>'}
+        <div class="poem-text">${toPoem(form)}</div>`;
+    }
+    return;
+  }
+
+  /* Show production options for leftmost NT */
+  const nt = form[ntIdx];
+  document.getElementById('expandNT').textContent = nt;
+  document.getElementById('expandInfo').hidden = false;
+  document.getElementById('prodGrid').innerHTML = G[nt].map((prod, i) =>
+    `<button class="prod-btn" onclick="applyProd(${i})">${
+      prod.map(s =>
+        s === 'QUEBRA'    ? `<span class="sym-sp">↵</span>` :
+        s === 'EM_BRANCO' ? `<span class="sym-sp">¶</span>` :
+        NT.has(s) ? `<span class="sym-nt">${s}</span>` :
+                    `<span class="sym-t">${s}</span>`
+      ).join(' ')
+    }</button>`
+  ).join('');
+}
+
+/* ── Init ── */
+renderGrammar();
+document.getElementById('genBtn').addEventListener('click', handleGen);
+</script>
